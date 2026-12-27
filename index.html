@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>MindEase</title>
+<meta name="claude:search" content="MindEase is a voice reminder app and student research website about mental load. Say or type a reminder, take a memory experiment, and read the study plan. Animated open rings background, light and dark mode, large text.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* layout: one calm column, three views; background rings are the open loops */
+:root{--bg:#eef1fb;--card:rgba(255,255,255,.82);--ink:#141933;--mute:#525a7c;--line:#ccd2ec;--acc:#4338ca;--on:#fff;--hi:#b45309;--a:#b9c4ff;--b:#a8eadb;--ring:67,56,202;--user:217,119,6;--disp:'Bricolage Grotesque',system-ui,sans-serif;--body:'Atkinson Hyperlegible',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#090c1d;--card:rgba(22,27,54,.82);--ink:#eef0ff;--mute:#a7aed4;--line:#2d3566;--acc:#a5adff;--on:#0b0e22;--hi:#fbbf24;--a:#2a2f7a;--b:#0d4a47;--ring:165,173,255;--user:251,191,36;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#090c1d;--card:rgba(22,27,54,.82);--ink:#eef0ff;--mute:#a7aed4;--line:#2d3566;--acc:#a5adff;--on:#0b0e22;--hi:#fbbf24;--a:#2a2f7a;--b:#0d4a47;--ring:165,173,255;--user:251,191,36;color-scheme:dark}
+*{box-sizing:border-box}
+html.big{font-size:20px}
+body{background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body)}
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60vmax 45vmax at 0 0,var(--a),transparent 70%),radial-gradient(55vmax 45vmax at 100% 100%,var(--b),transparent 70%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.w{position:relative;z-index:1;max-width:46rem;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 48px}
+h1,h2,h3{font-family:var(--disp);line-height:1.15;margin:0 0 .5rem;text-wrap:balance}
+h1{font-size:clamp(2.1rem,7vw,3.4rem);font-weight:800;text-align:center;margin-top:1.5rem}
+h2{font-size:1.5rem}h3{font-size:1.1rem;margin-top:1.2rem}
+p{margin:0 0 .75rem}.mute{color:var(--mute);font-size:.9rem}.c{text-align:center}
+.bar,.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.bar b{font:800 1.35rem var(--disp);margin-right:auto}
+button,input,select{font:inherit}
+button{border:2px solid var(--acc);background:var(--acc);color:var(--on);border-radius:999px;padding:.45rem 1rem;font-weight:700;cursor:pointer;min-height:44px}
+button.alt{background:transparent;color:var(--acc)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+.tabs{display:flex;gap:4px;margin:1rem 0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs a{flex:1;text-align:center;padding:.55rem 4px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:700}
+.tabs a[aria-current]{background:var(--acc);color:var(--on)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.25rem;margin-bottom:1rem}
+#mic{width:8rem;height:8rem;border-radius:50%;display:block;margin:1.25rem auto .5rem;font-size:1.1rem;border-width:8px;border-color:color-mix(in srgb,var(--acc) 35%,transparent);background-clip:padding-box}
+#mic.on{animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 18px transparent}0%{box-shadow:0 0 0 0 var(--acc)}}
+input[type=text],select{min-width:0;padding:.6rem .9rem;border:2px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
+input[type=text]{flex:1 1 12rem}
+ul.l{list-style:none;padding:0;margin:0}ul.l li{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
+ul.l div{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
+#alarm{position:fixed;inset:0;z-index:9;background:rgba(5,7,20,.7);display:grid;place-items:center;padding:24px}
+#alarm .box{background:var(--bg);text-align:center;max-width:26rem;width:100%}
+#stage{min-height:24rem;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1rem;text-align:center;position:relative;padding-top:6rem}
+#stage p{margin:0}.num{font:800 5rem/1 var(--disp)}
+.note{position:absolute;inset:10px 10px auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:.6rem .8rem;display:flex;gap:.5rem;justify-content:space-between;align-items:center;text-align:left}
+.note button{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{border-bottom:1px solid var(--line);padding:.45rem;text-align:left;vertical-align:top}
+details{border-bottom:1px solid var(--line);padding:.6rem 0}summary{cursor:pointer;font:600 1.1rem var(--disp);min-height:32px}details>*:not(summary){margin-top:.6rem}
+pre{overflow-x:auto;font-size:.75rem;background:var(--bg);border-radius:12px;padding:.8rem}
+a{color:var(--acc)}li{margin-bottom:.3rem}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+</style>
+<div class="sky" aria-hidden="true"></div><canvas id="bg" aria-hidden="true"></canvas>
+<div class="w">
+<div class="bar"><b>MindEase</b><button class="alt" id="size" aria-pressed="false">Bigger text</button><button class="alt" id="theme">Dark mode</button></div>
+<nav class="tabs"><a href="#remind">Remind me</a><a href="#test">Memory test</a><a href="#research">Research</a></nav>
+
+<section id="v-remind">
+<p class="c" id="hello" style="margin:1rem 0 0;font-size:1.15rem"></p>
+<h1>Say it once.<br>Stop carrying it.</h1>
+<p class="c mute" id="open">Each ring behind you is something unfinished. Yours glow gold.</p>
+<button id="mic">Tap to speak</button>
+<div class="row" style="justify-content:center"><label for="lang" class="mute">I speak</label><select id="lang"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select></div>
+<p class="c" id="say" aria-live="polite" style="margin-top:.75rem">Try “Remind me at 2 to take medicine” or “10 minute baad chai”.</p>
+<div class="row" style="justify-content:center;margin-bottom:.75rem"><label for="lead">Remind me early by</label><select id="lead"><option value="0">On time only</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
+<div class="box">
+<form class="row" id="f"><input type="text" id="text" aria-label="Type a reminder" placeholder="Or type: call mom at 7 pm"><button>Set reminder</button></form>
+<div class="row" style="margin-top:.6rem" id="quick"></div></div>
+<div class="box"><h2>Your reminders</h2><ul class="l" id="list"></ul></div>
+<p class="mute c">Keep this page open for the alarm to ring. For important things, also add them to your phone calendar.</p>
+<div class="row" style="justify-content:center"><button class="alt" id="notif">Allow notifications</button><button class="alt" id="tone">Test the sound</button></div>
+</section>
+
+<section id="v-test" hidden>
+<div class="box"><h2>Which reminder survives your notifications?</h2>
+<p>Sort numbers as odd or even. You also have three errands, each tied to a number. When that number appears, tap the errand <b>instead</b>. Four rounds, about 4 minutes, with notifications in all of them.</p></div>
+<div class="box" id="stage" aria-live="polite"></div>
+<p class="mute c">A research pilot, for ages 18 and over. It does not test or diagnose your memory. Nothing is sent anywhere.</p></section>
+
+<section id="v-research" hidden>
+<div class="box"><h2>When the reminder is another notification</h2>
+<p>Designing memory support for interrupted students and adults.</p>
+<p class="mute">Study proposal. No data has been collected and no results are claimed.</p>
+<details open><summary>What is new here</summary>
+<p>Reminders are already known to offset the cost of interruptions (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4448673" target="_blank">Gilbert, 2015</a>). This study asks a design question: <b>which form of reminder</b> works best when phone-style notifications keep arriving? Search ACM DL and IEEE Xplore before claiming that nobody has compared these.</p></details>
+<details><summary>Design and hypotheses</summary>
+<div class="tw"><table><tr><th>Round</th><th>Reminder</th></tr><tr><td>A</td><td>None, memory only</td></tr><tr><td>B</td><td>Pop-up banner among the notifications</td></tr><tr><td>C</td><td>List always on screen</td></tr><tr><td>D</td><td>List hidden until tapped</td></tr></table></div>
+<p>Every round has 8 banners, so the number of interruptions is equal. Round order is random.</p>
+<p><b>H1.</b> People act on more errands with a persistent list (C) than with pop-ups (B).<br><b>H2.</b> Each reminder design (B, C, D) beats memory only (A).<br><b>H3.</b> More self-reported lapses go with a lower score in A.</p></details>
+<details><summary>Survey questions</summary><ol id="qs"></ol><button id="copyQ">Copy questions</button>
+<p class="mute">Get your guide's approval, ask for consent, keep it anonymous. Compare age groups only if each group has enough people.</p></details>
+<details><summary>Analysis script</summary>
+<p>Save the result rows in <code>results.csv</code> under the header in the script. Aim for at least 40 people.</p>
+<pre id="py">import pandas as pd
+from scipy import stats
+from statsmodels.stats.multitest import multipletests
+
+# header: id,order,A_hit,B_hit,C_hit,D_hit,A_acc,B_acc,C_acc,D_acc,A_rt,B_rt,C_rt,D_rt,peeks
+df = pd.read_csv("results.csv")
+hits = ["A_hit", "B_hit", "C_hit", "D_hit"]
+print(df[hits].describe())
+print(stats.friedmanchisquare(*[df[c] for c in hits]))
+
+# planned one-sided tests: H1 (C>B) and H2 (B,C,D > A)
+pairs = [("C_hit","B_hit"),("B_hit","A_hit"),("C_hit","A_hit"),("D_hit","A_hit")]
+p = [stats.wilcoxon(df[x], df[y], alternative="greater").pvalue for x, y in pairs]
+for pair, adj in zip(pairs, multipletests(p, method="holm")[1]):
+    print(pair, round(adj, 4))
+
+# H3: add a column "lapses" (mean of survey items 4 to 7)
+if "lapses" in df:
+    print(stats.spearmanr(df.lapses, df.A_hit, alternative="less"))</pre>
+<button id="copyPy">Copy script</button></details>
+<details><summary>Abstract draft</summary><p>People hold many unfinished intentions while their phones interrupt them. External reminders can help, but a reminder may itself arrive as one more notification. In a within-subject web experiment, [N] participants completed an ongoing task with no reminder, a pop-up reminder, a persistent list and an on-demand list. We report [main finding] and draw design guidance for low-interruption reminder tools.</p></details>
+<details><summary>Limits and references</summary>
+<p>A short browser task is not daily life, errands are assigned instead of personal, and one college is a narrow sample. Read each source before citing it.</p>
+<ul><li>S. J. Gilbert, "Strategic offloading of delayed intentions into the external environment," <i>Q. J. Exp. Psychology</i>, 2015.</li>
+<li>S. J. Gilbert et al., "Outsourcing memory to external tools," <i>Psychonomic Bulletin &amp; Review</i>, 30, 2023.</li>
+<li>C. Stothart et al., "The attentional cost of receiving a cell phone notification," <i>J. Exp. Psychology: HPP</i>, 41(4), 2015.</li></ul></details>
+</div></section>
+<div class="box c" id="survey" hidden><h2>🧠 Dimaag mein kitne tabs khule hain?</h2><p>2 minute ka anonymous survey. Aapke jawab hamari research mein madad karenge 💛</p><button id="go">📝 Take the survey</button><p class="mute" style="margin-top:.6rem">18+ only. Voluntary. Opens Google Forms.</p></div>
+<p class="c mute">🔒 Your reminders stay on your device. We never see them. Voice typing is handled by your browser, which may send audio to its own speech service. We only count visits.</p>
+<footer class="c mute">MindEase · Owner: Vanshika Johri<br>Contact: vanshika.johri310@gmail.com</footer>
+</div>
+<div id="alarm" hidden role="alertdialog" aria-labelledby="at"><div class="box"><h2 id="at"></h2><p class="mute" id="aw"></p><div class="row" style="justify-content:center"><button id="done">Done</button><button class="alt" id="snooze">Remind me in 5 minutes</button></div></div></div>
+
+<script>
+// ===== OWNER SETTINGS: fill these two =====
+const FORM_URL="";   // Google Form link, e.g. "https://docs.google.com/forms/d/e/XXXX/viewform"
+const GOAT_CODE="";  // GoatCounter code, e.g. "mindease"
+// ==========================================
+if(GOAT_CODE){const t=document.createElement("script");t.async=true;t.src="https://gc.zgo.at/count.js";t.dataset.goatcounter=`https://${GOAT_CODE}.goatcounter.com/count`;document.head.append(t)}
+const $=i=>document.getElementById(i),root=document.documentElement;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(t,fn,cls)=>{const b=el("button",t,cls);b.type="button";b.onclick=fn;return b};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// look
+const isDark=()=>root.dataset.theme?root.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+const tl=()=>$("theme").textContent=isDark()?"Light mode":"Dark mode";
+if(store.get("me-theme"))root.dataset.theme=store.get("me-theme");tl();
+$("theme").onclick=()=>{root.dataset.theme=isDark()?"light":"dark";store.set("me-theme",root.dataset.theme);tl()};
+function big(on){root.classList.toggle("big",on);$("size").textContent=on?"Normal text":"Bigger text";$("size").setAttribute("aria-pressed",on);store.set("me-big",on)}
+big(!!store.get("me-big"));$("size").onclick=()=>big(!root.classList.contains("big"));
+function view(){const v=["remind","test","research"].includes(location.hash.slice(1))?location.hash.slice(1):"remind";
+ document.querySelectorAll("section[id^=v-]").forEach(s=>s.hidden=s.id!=="v-"+v);
+ document.querySelectorAll(".tabs a").forEach(a=>a.hash==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));scrollTo(0,0)}
+addEventListener("hashchange",view);view();
+
+// understand a sentence: returns {t, at} or null
+const WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,ek:1,do:2,teen:3,char:4,paanch:5,panch:5,chhe:6,saat:7,aath:8,nau:9,das:10,gyarah:11,barah:12,"एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"सात":7,"आठ":8,"नौ":9,"दस":10,"ग्यारह":11,"बारह":12};
+function parse(raw,now=new Date()){
+ let s=" "+raw.toLowerCase().replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d)).replace(/\b([ap])\.\s?m\.?/g,"$1m")+" ";
+ for(const [w,n] of Object.entries(WORDS))s=s.replace(new RegExp(`(?<=\\s)${w}(?=\\s+(minutes?|mins?|hours?|ghante|baje|am|pm|o'clock|मिनट|घंटे|बजे))|(?<=\\s(at|in) )${w}(?=\\s)`,"g"),n);
+ let at=null,used="",m,lead=null,rel=false;
+ const L=s.match(/(\d+)\s*(minutes?|mins?|मिनट|hours?|ghante|ghanta|घंटे|घंटा)\s*(before|early|earlier|in advance|pehle|phle|pahle|पहले)(\s+(remind|yaad)( me| dila(na|o| dena| do)?)?)?/);
+ if(L){lead=+L[1]*(/^(h|g|घ)/.test(L[2])?60:1);s=s.replace(L[0]," ")}
+ if(m=s.match(/(?:\bin\s+|\bafter\s+)?(\d+)\s*(minutes?|mins?|hours?|hrs?|ghante|ghanta|मिनट|घंटे|घंटा)(?:\s+(?:later|baad|ke baad|mein|बाद|में|के बाद))?/)){
+  const h=/^(h|g|घ)/.test(m[2]);rel=true;at=new Date(+now+m[1]*(h?36e5:6e4));used=m[0]}
+ else if(m=s.match(/(?:\bat\s+)(\d{1,2})(?:[:.](\d\d))?\s*(am|pm|o'clock)?(?:\s*(baje|बजे))?|(?<![\d:])(\d{1,2})(?:[:.](\d\d))?\s*(am\b|pm\b|o'clock|baje|बजे)|(?<![\d:])(\d{1,2}):(\d\d)/)){
+  let h=+(m[1]??m[5]??m[8]),min=+(m[2]??m[6]??m[9]??0),ap=m[3]||m[7];if(h>23||min>59)return{t:"",at:null,lead,rel};used=m[0];
+  const tom=/tomorrow|\bkal\b|कल/.test(s),morn=/morning|subah|सुबह/.test(s),eve=/evening|afternoon|night|shaam|sham|raat|dopahar|शाम|रात|दोपहर/.test(s);
+  if(ap==="pm"||(eve&&ap!=="am"))h=h%12+12;else if(ap==="am"||morn)h=h%12;
+  const fixed=ap==="am"||ap==="pm"||morn||eve||h>12||h===0;
+  const make=x=>{const d=new Date(now);d.setHours(x,min,0,0);if(tom)d.setDate(d.getDate()+1);else if(d<=now)d.setDate(d.getDate()+1);return d};
+  if(fixed)at=make(h);else{ // "at 2": the next 2 o'clock that is not in the small hours
+   const o=[make(h%12),make(h%12+12)].sort((a,b)=>a-b);at=o.find(d=>d.getHours()>=6)||o[0]}}
+ let t=(used?s.replace(used," "):s).replace(/remind me( to| that)?|^\s*remind\b(?! me)|set (a |an )?reminder( for| to)?|yaad (dila(na|o| dena| do)?|kara(na|o| dena| do))|मुझे|याद (दिलाना|दिलाओ|दिला देना|दिला दो|कराना)|please|tomorrow|today|in the (morning|evening|afternoon)|at night|\b(morning|evening|subah|shaam|raat|kal|aaj|mujhe)\b|सुबह|शाम|रात|कल|आज/g," ").replace(/\s+/g," ").trim().replace(/^(to|ko|ke liye|that)\s+|\s+(at|ko|on)$/g,"").trim();
+ t=t.replace(/^[\s.,!?]+|[\s.,!?]+$/g,"");if(/^(me|to|a|reminder|mujhe|yaad)$/.test(t))t="";
+ return{t:t?t[0].toUpperCase()+t.slice(1):"",at:at?+at:null,lead,rel}}
+
+// reminders
+let R=store.get("me-r",[]),ringing=null,ac=null;
+const when=t=>new Date(t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
+const save=()=>{store.set("me-r",R);draw()};
+const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=$("lang").value;speechSynthesis.speak(u)}catch(e){}};
+function unlock(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+function beep(){if(!ac)return;[0,.25,.5].forEach((d,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[660,880,990][i];g.gain.setValueAtTime(.2,ac.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.22);o.connect(g).connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.23)})}
+addEventListener("pointerdown",unlock);addEventListener("keydown",unlock);
+let pending=null;
+function ask(q){$("say").textContent=q;let went=false;const go=()=>{if(went)return;went=true;if(pending&&SR&&!rec)listen()};
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q);u.lang="en-IN";u.onend=go;u.onerror=go;speechSynthesis.speak(u)}catch(e){go()}}
+function add(text){
+ if(/^\s*(cancel|stop|never ?mind|rehne do|रहने दो)[\s.!]*$/i.test(text)){pending=null;$("say").textContent="Cancelled.";return true}
+ let p=parse(text);
+ if(pending){
+  if(pending.t&&!p.at){const q=parse("at "+text.trim());if(q.at)p=q}
+  p={t:pending.t||p.t,at:p.at||pending.at,lead:p.lead??pending.lead,rel:p.at?p.rel:pending.rel}}
+ if(!p.t){pending=p;ask("What should I remind you about?");return true}
+ if(!p.at){pending=p;ask(`${p.t}. At what time?`);return true}
+ pending=null;const lead=p.lead??(p.rel?0:+$("lead").value);
+ R.push({id:Date.now(),t:p.t,at:p.at,lead,early:p.at-lead*6e4<=Date.now()});R.sort((x,y)=>x.at-y.at);save();
+ const note=lead?`, and ${lead} minutes before`:"";$("say").textContent=`Saved: ${p.t}, ${when(p.at)}${note}. Change it below if that is wrong.`;speak(`Okay. ${p.t}, ${when(p.at)}${note}`);return true}
+const LEADS=[0,5,10,15,30,60],leadText=n=>n?`${n} min before`:"On time only";
+function pick(r){const x=el("select");x.setAttribute("aria-label","Early reminder for "+r.t);[...new Set([...LEADS,r.lead||0])].forEach(n=>{const o=el("option",leadText(n));o.value=n;x.append(o)});x.value=r.lead||0;
+ x.onchange=()=>{r.lead=+x.value;r.early=r.at-r.lead*6e4<=Date.now();save()};return x}
+function draw(){const L=$("list");L.replaceChildren();
+ if(!R.length)L.append(el("li","Nothing yet. Speak or type your first one."));
+ R.forEach(r=>{const li=el("li"),d=el("div");d.append(el("b",r.t),el("br"),el("span",when(r.at)+(r.lead?` · also ${r.lead} min before`:""),"mute"));
+  li.append(d,btn("AM/PM",()=>{r.at+=(new Date(r.at).getHours()<12?1:-1)*432e5;if(r.at<Date.now())r.at+=864e5;r.early=r.at-(r.lead||0)*6e4<=Date.now();R.sort((a,b)=>a.at-b.at);save()},"alt"),
+  pick(r),
+  btn("Calendar",()=>ics(r),"alt"),btn("✅ Done",()=>{burst();cheer();R=R.filter(x=>x!==r);save()}));L.append(li)});
+ $("open").textContent=R.length?`${R.length} open ${R.length>1?"loops":"loop"}. MindEase is holding ${R.length>1?"them":"it"} for you.`:"Each ring behind you is something unfinished. Yours glow gold."}
+async function ics(r){const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,""),data=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MindEase//EN","BEGIN:VEVENT","UID:"+r.id+"@mindease","DTSTAMP:"+z(Date.now()),"DTSTART:"+z(r.at),"SUMMARY:"+r.t.replace(/([,;\\])/g,"\\$1"),"BEGIN:VALARM","TRIGGER:-PT"+(r.lead||0)+"M","ACTION:DISPLAY","DESCRIPTION:Reminder","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+ try{if(window.claude?.use){const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:"reminder.ics",data})}else{const a=el("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/calendar"}));a.download="reminder.ics";a.click()}}catch(e){$("say").textContent="The calendar file couldn't be saved here. Add this one to your phone calendar by hand."}}
+let pre=false;
+function ring(r,isPre){ringing=r;pre=isPre;const mins=Math.max(1,Math.round((r.at-Date.now())/6e4));
+ const line=isPre?`${r.t} in ${mins} minute${mins>1?"s":""}`:r.t;$("at").textContent=line;
+ $("aw").textContent=isPre?"Early reminder. Due "+when(r.at):(Date.now()-r.at>9e4?"You missed this at ":"It's time: ")+when(r.at);
+ $("done").textContent=isPre?"OK":"Done";$("snooze").hidden=isPre;$("alarm").hidden=false;$("done").focus();beep();speak("Reminder. "+line);
+ try{if(Notification.permission==="granted")new Notification("MindEase",{body:line})}catch(e){}}
+let n=0;setInterval(()=>{const now=Date.now();
+ if(ringing){if(pre&&now>=ringing.at){ringing.early=true;ringing=null}else{if(++n%15===0){beep();speak($("at").textContent)}return}}
+ const main=R.find(r=>r.at<=now),soon=R.find(r=>r.lead&&!r.early&&now>=r.at-r.lead*6e4&&now<r.at);
+ if(main||soon){n=0;ring(main||soon,!main)}},1000);
+function close(keep){const r=ringing;if(!r)return;if(pre)r.early=true;else if(keep){r.at=Date.now()+3e5;r.lead=0;R.sort((a,b)=>a.at-b.at)}else{R=R.filter(x=>x!==r);burst();cheer()}ringing=null;$("alarm").hidden=true;try{speechSynthesis.cancel()}catch(e){}save()}
+$("done").onclick=()=>close(false);$("snooze").onclick=()=>close(true);
+$("f").onsubmit=e=>{e.preventDefault();const v=$("text").value.trim();if(v&&add(v))$("text").value=""};
+[["💧 Water in 30 min","drink water in 30 minutes"],["💊 Medicine at 9 pm","take medicine at 9 pm"],["☕ Break in 1 hour","take a break in 1 hour"]].forEach(([l,t])=>$("quick").append(btn(l,()=>add(t),"alt")));
+$("tone").onclick=()=>{unlock();beep();speak("This is how I will remind you")};
+$("notif").onclick=async e=>{let r="denied";try{r=await Notification.requestPermission()}catch(x){}e.target.textContent=r==="granted"?"Notifications on":"Notifications not available here"};
+// default early time
+$("lead").value=store.get("me-lead",5);$("lead").onchange=()=>store.set("me-lead",+$("lead").value);
+// human touch
+const hr=new Date().getHours();$("hello").textContent=hr<5?"🌙 Abhi tak jaag rahe ho? Kal ki baatein yahan rakh do.":hr<12?"☀️ Good morning! Aaj kya yaad rakhna hai?":hr<17?"🌤️ Good afternoon! Paani piya? 💧":hr<21?"🌇 Good evening! Din kaisa raha?":"🌙 Sone se pehle dimaag halka kar lo.";
+if(FORM_URL){$("survey").hidden=false;$("go").onclick=()=>window.open(FORM_URL,"_blank","noopener")}
+// voice
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+const noMic=m=>{$("say").textContent=m+" You can type, or use the mic on your phone keyboard."};
+function listen(){if(!SR)return noMic("This browser can't listen. Chrome usually can.");
+ rec=new SR();rec.lang=$("lang").value;rec.onresult=e=>add(e.results[0][0].transcript);
+ rec.onerror=e=>noMic(e.error==="no-speech"?"I didn't hear anything.":"The mic is blocked or unavailable. If you just allowed it, tap again.");
+ rec.onend=()=>{rec=null;$("mic").classList.remove("on");$("mic").textContent="Tap to speak"};
+ try{rec.start();$("mic").classList.add("on");$("mic").textContent="Listening";if(!pending)$("say").textContent="Say what and when."}catch(e){rec=null;noMic("The mic did not start.")}}
+$("mic").onclick=()=>{unlock();if(rec){rec.stop();return}try{speechSynthesis.cancel()}catch(e){}listen()};
+draw();
+
+// background: rings with a gap are open loops
+const cv=$("bg"),g=cv.getContext("2d"),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;let W,H,bursts=[];
+const amb=[...Array(22)].map(()=>({x:Math.random(),y:Math.random(),r:8+Math.random()*34,a:Math.random()*7,v:.002+Math.random()*.004,d:.00008+Math.random()*.00018}));
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;if(calm)paint(0)}addEventListener("resize",size);
+function cheer(){$("say").textContent=["🎉 Shabash! Ek bojh kam.","✨ Done! Dimaag thoda halka hua.","💛 Proud of you!","🌿 Ab chain ki saans lo."][Math.random()*4|0]}
+function burst(){if(!calm)bursts.push({x:W/2,y:H/2,r:20,o:1})}
+function arc(x,y,r,a,sw,c,w){g.beginPath();g.arc(x,y,r,a,a+sw);g.strokeStyle=c;g.lineWidth=w;g.lineCap="round";g.stroke()}
+function paint(t){const cs=getComputedStyle(root),c=cs.getPropertyValue("--ring"),u=cs.getPropertyValue("--user");g.clearRect(0,0,W,H);
+ amb.forEach(o=>{if(!calm){o.y-=o.d;o.a+=o.v;if(o.y<-.08)o.y=1.08}arc(o.x*W,o.y*H,o.r,o.a,5,`rgba(${c},.2)`,3)});
+ R.slice(0,10).forEach((r,i)=>{const x=(i%2?W-6:6)+Math.sin(t/2500+i)*6,y=H*(.18+(i>>1)*.16)+Math.cos(t/3000+i)*14;arc(x,y,22,calm?0:t/900+i,4.6,`rgba(${u},.9)`,5)});
+ bursts.forEach(b=>{b.r+=7;b.o-=.02;arc(b.x,b.y,b.r,0,6.3,`rgba(${u},${Math.max(b.o,0)})`,6)});bursts=bursts.filter(b=>b.o>0)}
+size();if(!calm)(function loop(t){paint(t);requestAnimationFrame(loop)})(0);else setInterval(()=>paint(0),2000);
+
+// survey + copy
+function copy(text,b){const old=b.textContent,fail=()=>{const t=el("textarea");t.value=text;t.rows=8;t.style.width="100%";b.after(t);t.select();b.textContent="Select and copy below"};
+ try{navigator.clipboard.writeText(text).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent=old,1500)},fail)}catch(e){fail()}}
+const S=["Participant code from the memory test","Age group (18–25 / 26–40 / 41–60 / over 60)","How many things are you holding in your head right now that are written nowhere? (0 / 1–2 / 3–5 / 6+)","Past week: I meant to reply to a message and forgot (1 never – 5 very often)","Past week: I opened my phone for one thing and did another (1–5)","Past week: I forgot an errand or deadline I knew about (1–5)","Past week: I remembered a task only when it was too late (1–5)","Where do you keep tasks? (memory / paper / phone reminders / chat to self / calendar)","Which reminder in the test felt most helpful? (pop-up / list on screen / list on tap)","Would you speak a reminder aloud? Where would you not? (short answer)"];
+S.forEach(q=>$("qs").append(el("li",q)));
+$("copyQ").onclick=e=>copy(S.map((q,i)=>`${i+1}. ${q}`).join("\n"),e.target);
+$("copyPy").onclick=e=>copy($("py").textContent,e.target);
+
+// experiment
+const stage=$("stage"),ERR=["Call home","Submit form","Charge laptop","Pay bill","Return book","Send email","Buy milk","Refill bottle","Book ticket","Collect parcel","Print report","Water plant"];
+const NOTES=["Group chat: did you see this?","Video app: a new upload for you","Bank: monthly statement ready","Friend: are you free now?","Shop: sale ends tonight","News: today's headlines","Game: your reward is waiting","Weather: rain this evening"];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const NUMS=()=>[...Array(80)].map((_,i)=>i+11);
+const INFO={A:"No reminder this round. Memorise these.",B:"Memorise these. Reminders will pop up like notifications.",C:"A list will stay on screen.",D:"A list is hidden. Tap “Show my list” to see it for 3 seconds."};
+let X=null;
+function intro(){X=null;stage.replaceChildren(el("p","Do it in one sitting, without writing anything down."),btn("Start",start))}
+function start(){const e=shuf(ERR),c=shuf(NUMS());X={id:"P"+Math.random().toString(36).slice(2,7).toUpperCase(),order:shuf(["A","B","C","D"]),r:0,res:{},peeks:0,used:c.slice(0,12),sets:[0,1,2,3].map(k=>({err:e.slice(k*3,k*3+3),cue:c.slice(k*3,k*3+3)}))};brief()}
+function brief(){const c=X.order[X.r],s=X.sets[X.r],d=el("div");s.err.forEach((t,i)=>d.append(el("p",`When you see ${s.cue[i]}: ${t}`)));
+ stage.replaceChildren(el("p",`Round ${X.r+1} of 4`),d,el("p",INFO[c],"mute"),btn("I'm ready",()=>round(c,s)))}
+function round(c,s){const fill=shuf(NUMS().filter(v=>!X.used.includes(v))).slice(0,24),trials=[];
+ shuf([0,1,2]).concat(shuf([0,1,2])).forEach((k,b)=>{const block=fill.slice(b*4,b*4+4).map(v=>({v,k:-1}));block.splice(1+(Math.random()*4|0),0,{v:s.cue[k],k});trials.push(...block)});
+ // 8 banners in every round; in B, 3 of them are the reminders
+ const slots=shuf(trials.map((t,i)=>i).filter(i=>i>0&&trials[i].k<0)).slice(0,8),msgs=shuf(NOTES);
+ if(c==="B")[0,1,2].forEach(k=>msgs[k]=`Reminder: at ${s.cue[k]}, ${s.err[k]}`);
+ const banner={};shuf(msgs).forEach((m,j)=>banner[slots[j]]=m);
+ const list=()=>s.err.map((t,k)=>`${s.cue[k]} → ${t}`).join(" · ");
+ let i=0,hit=0,ok=0,plain=0,rts=[],t0=0;
+ function show(){if(i>=trials.length)return done();const t=trials[i],a=el("div",null,"row"),b=el("div",null,"row");
+  a.append(btn("Odd (O)",()=>ans("odd")),btn("Even (E)",()=>ans("even")));s.err.forEach((name,k)=>b.append(btn(name,()=>ans(k),"alt")));
+  const parts=[el("p",`Round ${X.r+1}, ${i+1} of ${trials.length}`,"mute"),el("div",t.v,"num"),a,b];
+  if(c==="C")parts.push(el("p",list()));
+  if(c==="D"){const p=el("p","");parts.push(btn("Show my list",()=>{if(p.textContent)return;X.peeks++;p.textContent=list();setTimeout(()=>p.textContent="",3000)},"alt"),p)}
+  stage.replaceChildren(...parts);t0=performance.now();
+  if(banner[i]){const at=t0,m=el("div",null,"note");m.append(el("span",banner[i]),btn("Dismiss",()=>{m.remove();t0+=performance.now()-at}));stage.append(m)}}
+ function ans(x){if(stage.querySelector(".note"))return;const t=trials[i];if(t.k>=0){if(x===t.k)hit++}else{plain++;if(x===(t.v%2?"odd":"even")){ok++;rts.push(performance.now()-t0)}}i++;show()}
+ function done(){X.key=null;rts.sort((a,b)=>a-b);X.res[c]={hit:hit/6,acc:ok/plain,rt:Math.round(rts[rts.length>>1]||0)};++X.r<4?brief():finish()}
+ X.key=k=>{if(k==="o")ans("odd");if(k==="e")ans("even")};show()}
+function finish(){const N={A:"Memory only",B:"Pop-up reminders",C:"List on screen",D:"List on tap"},tb=el("table");
+ const tr=(v,h)=>{const r=el("tr");v.forEach(x=>r.append(el(h?"th":"td",x)));tb.append(r)};tr(["Round type","Errands done","Sorting correct"],1);
+ [..."ABCD"].forEach(k=>tr([N[k],Math.round(X.res[k].hit*6)+" of 6",Math.round(X.res[k].acc*100)+"%"]));
+ const row=[X.id,X.order.join(""),...["hit","acc","rt"].flatMap(m=>[..."ABCD"].map(k=>+X.res[k][m].toFixed(3))),X.peeks].join(",");
+ const w=el("div",null,"tw");w.append(tb);const a=el("div",null,"row"),cp=btn("Copy result row",()=>copy(row,cp));a.append(cp,btn("Run again",intro,"alt"));
+ stage.replaceChildren(el("p",`Your code: ${X.id}`),w,el("p","One run says nothing about your memory. Only group data can test the hypotheses.","mute"),a)}
+addEventListener("keydown",e=>{if(!$("v-test").hidden&&X&&X.key&&!e.repeat&&!e.ctrlKey&&!e.metaKey)X.key(e.key.toLowerCase())});
+intro();
+</script>
+</body></html>
